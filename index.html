@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Dividir Factura PRO</title>
+
+<!-- jsPDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+
+<style>
+:root {
+    --primary: #28a745;
+    --bg: #f4f6f9;
+    --card: #ffffff;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background: var(--bg);
+}
+
+.container {
+    max-width: 900px;
+    margin: auto;
+    padding: 20px;
+}
+
+h2 {
+    text-align: center;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.card {
+    background: var(--card);
+    padding: 18px;
+    border-radius: 16px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+    margin-top: 15px;
+}
+
+input {
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid #ddd;
+    font-size: 16px;
+}
+
+.actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+button {
+    flex: 1;
+    padding: 14px;
+    font-size: 16px;
+    border-radius: 12px;
+    border: none;
+    background: var(--primary);
+    color: white;
+    cursor: pointer;
+}
+
+.result-card {
+    background: white;
+    padding: 15px;
+    border-radius: 12px;
+    margin-top: 10px;
+}
+
+@media (max-width: 600px) {
+    .grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>💰 Dividir Factura</h2>
+
+<div class="card grid">
+    <div>
+        <label>IVA (%)</label>
+        <input type="number" id="iva" value="15">
+    </div>
+
+    <div>
+        <label>Descuento total</label>
+        <input type="number" id="descuento" value="100">
+    </div>
+</div>
+
+<h3>Personas</h3>
+<div id="personas"></div>
+
+<div class="actions">
+    <button onclick="agregarPersona()">➕ Agregar</button>
+    <button onclick="calcular()">🧮 Calcular</button>
+    <button onclick="exportarPDF()">📄 PDF</button>
+</div>
+
+<div id="resultado"></div>
+
+</div>
+
+<script>
+let personas = [];
+
+function agregarPersona() {
+    let id = personas.length;
+    personas.push({ nombre: "", consumo: 0, pago: 0 });
+
+    let div = document.createElement("div");
+    div.className = "card";
+
+    div.innerHTML = `
+        <div class="grid">
+            <input placeholder="Nombre"
+                onchange="personas[${id}].nombre = this.value">
+
+            <input type="number" placeholder="Consumo"
+                onchange="personas[${id}].consumo = parseFloat(this.value)">
+        </div>
+
+        <input type="number" placeholder="Cuánto pagó"
+            onchange="personas[${id}].pago = parseFloat(this.value)">
+    `;
+
+    document.getElementById("personas").appendChild(div);
+}
+
+function calcular() {
+    let ivaPorc = parseFloat(document.getElementById("iva").value);
+    let descuentoTotal = parseFloat(document.getElementById("descuento").value);
+
+    let totalConsumo = personas.reduce((sum, p) => sum + (p.consumo || 0), 0);
+
+    let ivaTotal = totalConsumo * (ivaPorc / 100);
+    let totalConIVA = totalConsumo + ivaTotal;
+    let totalFinal = totalConIVA - descuentoTotal;
+
+    let resultadoHTML = `
+        <div class="card">
+            <b>Total consumo:</b> ${totalConsumo.toFixed(2)}<br>
+            <b>IVA:</b> ${ivaTotal.toFixed(2)}<br>
+            <b>Total con IVA:</b> ${totalConIVA.toFixed(2)}<br>
+            <b>Descuento:</b> ${descuentoTotal.toFixed(2)}<br>
+            <b>Total final:</b> ${totalFinal.toFixed(2)}
+        </div>
+    `;
+
+    let acreedores = [];
+    let deudores = [];
+
+    personas.forEach((p, i) => {
+        let nombre = p.nombre || `Persona ${i + 1}`;
+        let porcentaje = p.consumo / totalConsumo;
+
+        let ivaPersona = ivaTotal * porcentaje;
+        let descuentoPersona = descuentoTotal * porcentaje;
+        let totalPersona = (p.consumo + ivaPersona) - descuentoPersona;
+        let pago = p.pago || 0;
+        let balance = pago - totalPersona;
+
+        if (balance > 0) {
+            acreedores.push({ nombre, monto: balance });
+        } else {
+            deudores.push({ nombre, monto: -balance });
+        }
+
+        resultadoHTML += `
+            <div class="result-card">
+                <b>${nombre}</b><br>
+                Consumo: ${p.consumo.toFixed(2)}<br>
+                IVA: ${ivaPersona.toFixed(2)}<br>
+                Descuento: -${descuentoPersona.toFixed(2)}<br>
+                <b>Total: ${totalPersona.toFixed(2)}</b><br>
+                Pagó: ${pago.toFixed(2)}<br>
+                Balance: ${balance.toFixed(2)}
+            </div>
+        `;
+    });
+
+    resultadoHTML += `<div class="card"><b>Pagos:</b><br>`;
+
+    deudores.forEach(d => {
+        acreedores.forEach(a => {
+            if (d.monto > 0 && a.monto > 0) {
+                let pago = Math.min(d.monto, a.monto);
+                resultadoHTML += `${d.nombre} paga ${pago.toFixed(2)} a ${a.nombre}<br>`;
+                d.monto -= pago;
+                a.monto -= pago;
+            }
+        });
+    });
+
+    resultadoHTML += `</div>`;
+
+    document.getElementById("resultado").innerHTML = resultadoHTML;
+}
+
+function exportarPDF() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+
+    let ivaPorc = parseFloat(document.getElementById("iva").value);
+    let descuentoTotal = parseFloat(document.getElementById("descuento").value);
+
+    let totalConsumo = personas.reduce((sum, p) => sum + (p.consumo || 0), 0);
+    let ivaTotal = totalConsumo * (ivaPorc / 100);
+    let totalConIVA = totalConsumo + ivaTotal;
+    let totalFinal = totalConIVA - descuentoTotal;
+
+    doc.setFillColor(40,167,69);
+    doc.rect(0,0,210,25,'F');
+
+    doc.setTextColor(255,255,255);
+    doc.text("DIVISIÓN DE FACTURA", 14, 15);
+
+    doc.setTextColor(0,0,0);
+    doc.text(`Total Final: ${totalFinal.toFixed(2)}`, 14, 35);
+
+    let rows = [];
+
+    personas.forEach((p, i) => {
+        let nombre = p.nombre || `Persona ${i + 1}`;
+        let porcentaje = p.consumo / totalConsumo;
+
+        let ivaPersona = ivaTotal * porcentaje;
+        let descuentoPersona = descuentoTotal * porcentaje;
+        let totalPersona = (p.consumo + ivaPersona) - descuentoPersona;
+        let pago = p.pago || 0;
+        let balance = pago - totalPersona;
+
+        rows.push([
+            nombre,
+            p.consumo.toFixed(2),
+            ivaPersona.toFixed(2),
+            "-" + descuentoPersona.toFixed(2),
+            totalPersona.toFixed(2),
+            pago.toFixed(2),
+            balance.toFixed(2)
+        ]);
+    });
+
+    doc.autoTable({
+        startY: 45,
+        head: [["Nombre","Consumo","IVA","Desc","Total","Pagó","Balance"]],
+        body: rows
+    });
+
+    doc.save("factura.pdf");
+}
+</script>
+
+</body>
+</html>
