@@ -1,90 +1,167 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Dividir Factura PRO</title>
 
-<!-- jsPDF -->
+<!-- PDF -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
 
 <style>
-:root {
-    --primary: #28a745;
-    --bg: #f4f6f9;
-    --card: #ffffff;
+:root{
+    --primary:#28a745;
+    --primary-hover:#218838;
+    --bg:#f4f6f9;
+    --card:#fff;
+    --text:#1f2937;
+    --border:#e5e7eb;
+    --shadow:0 8px 24px rgba(0,0,0,.08);
 }
 
-* { box-sizing: border-box; }
-
-body {
-    margin: 0;
-    font-family: 'Segoe UI', sans-serif;
-    background: var(--bg);
+*{
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
 }
 
-.container {
-    max-width: 900px;
-    margin: auto;
-    padding: 20px;
+body{
+    font-family:'Segoe UI', sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    padding:16px;
 }
 
-h2 {
-    text-align: center;
+/* CONTENEDOR */
+.container{
+    width:100%;
+    max-width:1200px;
+    margin:auto;
 }
 
-.grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
+/* TITULOS */
+h2{
+    text-align:center;
+    margin-bottom:20px;
+    font-size:clamp(1.5rem, 3vw, 2.3rem);
 }
 
-.card {
-    background: var(--card);
-    padding: 18px;
-    border-radius: 16px;
-    box-shadow: 0 6px 18px rgba(0,0,0,0.08);
-    margin-top: 15px;
+h3{
+    margin:20px 0 10px;
+    font-size:clamp(1rem, 2vw, 1.3rem);
 }
 
-input {
-    width: 100%;
-    padding: 12px;
-    border-radius: 10px;
-    border: 1px solid #ddd;
-    font-size: 16px;
+/* CARDS */
+.card{
+    background:var(--card);
+    border-radius:18px;
+    padding:18px;
+    box-shadow:var(--shadow);
+    margin-top:15px;
 }
 
-.actions {
-    display: flex;
-    gap: 10px;
-    margin-top: 15px;
+/* GRID */
+.grid{
+    display:grid;
+    gap:14px;
+    grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
 }
 
-button {
-    flex: 1;
-    padding: 14px;
-    font-size: 16px;
-    border-radius: 12px;
-    border: none;
-    background: var(--primary);
-    color: white;
-    cursor: pointer;
+/* INPUTS */
+label{
+    display:block;
+    margin-bottom:6px;
+    font-weight:600;
 }
 
-.result-card {
-    background: white;
-    padding: 15px;
-    border-radius: 12px;
-    margin-top: 10px;
+input{
+    width:100%;
+    padding:14px;
+    border:1px solid var(--border);
+    border-radius:12px;
+    font-size:16px;
+    outline:none;
 }
 
-@media (max-width: 600px) {
-    .grid { grid-template-columns: 1fr; }
+input:focus{
+    border-color:var(--primary);
+}
+
+/* BOTONES */
+.actions{
+    display:grid;
+    gap:12px;
+    grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+    margin-top:18px;
+}
+
+button{
+    padding:14px;
+    border:none;
+    border-radius:14px;
+    background:var(--primary);
+    color:#fff;
+    font-size:16px;
+    font-weight:600;
+    cursor:pointer;
+    transition:.2s;
+}
+
+button:hover{
+    background:var(--primary-hover);
+    transform:translateY(-1px);
+}
+
+/* RESULTADOS */
+.result-card{
+    background:#fff;
+    padding:16px;
+    border-radius:14px;
+    box-shadow:var(--shadow);
+    margin-top:12px;
+    line-height:1.8;
+}
+
+/* MOBILE */
+@media (max-width:480px){
+    body{
+        padding:10px;
+    }
+
+    .card,
+    .result-card{
+        padding:14px;
+        border-radius:14px;
+    }
+
+    button{
+        font-size:15px;
+        padding:12px;
+    }
+
+    input{
+        padding:12px;
+        font-size:15px;
+    }
+}
+
+/* TABLET */
+@media (min-width:768px){
+    .container{
+        padding:10px 20px;
+    }
+}
+
+/* DESKTOP LARGE */
+@media (min-width:1400px){
+    .container{
+        max-width:1400px;
+    }
 }
 </style>
 </head>
-
 <body>
 
 <div class="container">
@@ -119,9 +196,9 @@ button {
 <script>
 let personas = [];
 
-function agregarPersona() {
+function agregarPersona(){
     let id = personas.length;
-    personas.push({ nombre: "", consumo: 0, pago: 0 });
+    personas.push({nombre:"", consumo:0, pago:0});
 
     let div = document.createElement("div");
     div.className = "card";
@@ -129,30 +206,32 @@ function agregarPersona() {
     div.innerHTML = `
         <div class="grid">
             <input placeholder="Nombre"
-                onchange="personas[${id}].nombre = this.value">
+                onchange="personas[${id}].nombre=this.value">
 
             <input type="number" placeholder="Consumo"
-                onchange="personas[${id}].consumo = parseFloat(this.value)">
+                onchange="personas[${id}].consumo=parseFloat(this.value)">
         </div>
 
-        <input type="number" placeholder="Cuánto pagó"
-            onchange="personas[${id}].pago = parseFloat(this.value)">
+        <div style="margin-top:12px;">
+            <input type="number" placeholder="Cuánto pagó"
+                onchange="personas[${id}].pago=parseFloat(this.value)">
+        </div>
     `;
 
     document.getElementById("personas").appendChild(div);
 }
 
-function calcular() {
+function calcular(){
     let ivaPorc = parseFloat(document.getElementById("iva").value);
     let descuentoTotal = parseFloat(document.getElementById("descuento").value);
 
-    let totalConsumo = personas.reduce((sum, p) => sum + (p.consumo || 0), 0);
+    let totalConsumo = personas.reduce((sum,p)=>sum+(p.consumo||0),0);
 
-    let ivaTotal = totalConsumo * (ivaPorc / 100);
+    let ivaTotal = totalConsumo * (ivaPorc/100);
     let totalConIVA = totalConsumo + ivaTotal;
     let totalFinal = totalConIVA - descuentoTotal;
 
-    let resultadoHTML = `
+    let html = `
         <div class="card">
             <b>Total consumo:</b> ${totalConsumo.toFixed(2)}<br>
             <b>IVA:</b> ${ivaTotal.toFixed(2)}<br>
@@ -165,8 +244,8 @@ function calcular() {
     let acreedores = [];
     let deudores = [];
 
-    personas.forEach((p, i) => {
-        let nombre = p.nombre || `Persona ${i + 1}`;
+    personas.forEach((p,i)=>{
+        let nombre = p.nombre || `Persona ${i+1}`;
         let porcentaje = p.consumo / totalConsumo;
 
         let ivaPersona = ivaTotal * porcentaje;
@@ -175,13 +254,13 @@ function calcular() {
         let pago = p.pago || 0;
         let balance = pago - totalPersona;
 
-        if (balance > 0) {
-            acreedores.push({ nombre, monto: balance });
+        if(balance > 0){
+            acreedores.push({nombre,monto:balance});
         } else {
-            deudores.push({ nombre, monto: -balance });
+            deudores.push({nombre,monto:-balance});
         }
 
-        resultadoHTML += `
+        html += `
             <div class="result-card">
                 <b>${nombre}</b><br>
                 Consumo: ${p.consumo.toFixed(2)}<br>
@@ -194,74 +273,28 @@ function calcular() {
         `;
     });
 
-    resultadoHTML += `<div class="card"><b>Pagos:</b><br>`;
+    html += `<div class="card"><b>Pagos pendientes:</b><br><br>`;
 
-    deudores.forEach(d => {
-        acreedores.forEach(a => {
-            if (d.monto > 0 && a.monto > 0) {
-                let pago = Math.min(d.monto, a.monto);
-                resultadoHTML += `${d.nombre} paga ${pago.toFixed(2)} a ${a.nombre}<br>`;
+    deudores.forEach(d=>{
+        acreedores.forEach(a=>{
+            if(d.monto>0 && a.monto>0){
+                let pago = Math.min(d.monto,a.monto);
+                html += `${d.nombre} paga ${pago.toFixed(2)} a ${a.nombre}<br>`;
                 d.monto -= pago;
                 a.monto -= pago;
             }
         });
     });
 
-    resultadoHTML += `</div>`;
+    html += `</div>`;
 
-    document.getElementById("resultado").innerHTML = resultadoHTML;
+    document.getElementById("resultado").innerHTML = html;
 }
 
-function exportarPDF() {
+function exportarPDF(){
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF();
-
-    let ivaPorc = parseFloat(document.getElementById("iva").value);
-    let descuentoTotal = parseFloat(document.getElementById("descuento").value);
-
-    let totalConsumo = personas.reduce((sum, p) => sum + (p.consumo || 0), 0);
-    let ivaTotal = totalConsumo * (ivaPorc / 100);
-    let totalConIVA = totalConsumo + ivaTotal;
-    let totalFinal = totalConIVA - descuentoTotal;
-
-    doc.setFillColor(40,167,69);
-    doc.rect(0,0,210,25,'F');
-
-    doc.setTextColor(255,255,255);
-    doc.text("DIVISIÓN DE FACTURA", 14, 15);
-
-    doc.setTextColor(0,0,0);
-    doc.text(`Total Final: ${totalFinal.toFixed(2)}`, 14, 35);
-
-    let rows = [];
-
-    personas.forEach((p, i) => {
-        let nombre = p.nombre || `Persona ${i + 1}`;
-        let porcentaje = p.consumo / totalConsumo;
-
-        let ivaPersona = ivaTotal * porcentaje;
-        let descuentoPersona = descuentoTotal * porcentaje;
-        let totalPersona = (p.consumo + ivaPersona) - descuentoPersona;
-        let pago = p.pago || 0;
-        let balance = pago - totalPersona;
-
-        rows.push([
-            nombre,
-            p.consumo.toFixed(2),
-            ivaPersona.toFixed(2),
-            "-" + descuentoPersona.toFixed(2),
-            totalPersona.toFixed(2),
-            pago.toFixed(2),
-            balance.toFixed(2)
-        ]);
-    });
-
-    doc.autoTable({
-        startY: 45,
-        head: [["Nombre","Consumo","IVA","Desc","Total","Pagó","Balance"]],
-        body: rows
-    });
-
+    doc.text("Factura dividida", 10, 10);
     doc.save("factura.pdf");
 }
 </script>
