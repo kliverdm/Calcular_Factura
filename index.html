@@ -294,8 +294,126 @@ function calcular(){
 function exportarPDF(){
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF();
-    doc.text("Factura dividida", 10, 10);
-    doc.save("factura.pdf");
+
+    let ivaPorc = parseFloat(document.getElementById("iva").value) || 0;
+    let descuentoTotal = parseFloat(document.getElementById("descuento").value) || 0;
+
+    let totalConsumo = personas.reduce((sum,p)=>sum+(p.consumo||0),0);
+    let ivaTotal = totalConsumo * (ivaPorc/100);
+    let totalConIVA = totalConsumo + ivaTotal;
+    let totalFinal = totalConIVA - descuentoTotal;
+
+    // ========================
+    // ENCABEZADO
+    // ========================
+    doc.setFontSize(18);
+    doc.text("FACTURA DIVIDIDA", 14, 15);
+
+    doc.setFontSize(11);
+    doc.text(`Fecha: ${new Date().toLocaleDateString()}`, 14, 22);
+
+    // ========================
+    // RESUMEN
+    // ========================
+    doc.setFontSize(12);
+    doc.text("Resumen:", 14, 32);
+
+    doc.setFontSize(10);
+    doc.text(`Total consumo: ${totalConsumo.toFixed(2)}`, 14, 38);
+    doc.text(`IVA (${ivaPorc}%): ${ivaTotal.toFixed(2)}`, 14, 44);
+    doc.text(`Descuento: ${descuentoTotal.toFixed(2)}`, 14, 50);
+    doc.text(`TOTAL FINAL: ${totalFinal.toFixed(2)}`, 14, 56);
+
+    // ========================
+    // TABLA
+    // ========================
+    let rows = [];
+
+    let acreedores = [];
+    let deudores = [];
+
+    personas.forEach((p,i)=>{
+        let nombre = p.nombre || `Persona ${i+1}`;
+        let consumo = p.consumo || 0;
+        let pago = p.pago || 0;
+
+        let porcentaje = totalConsumo ? consumo / totalConsumo : 0;
+        let ivaPersona = ivaTotal * porcentaje;
+        let descuentoPersona = descuentoTotal * porcentaje;
+        let totalPersona = (consumo + ivaPersona) - descuentoPersona;
+        let balance = pago - totalPersona;
+
+        if(balance > 0){
+            acreedores.push({nombre,monto:balance});
+        } else {
+            deudores.push({nombre,monto:-balance});
+        }
+
+        rows.push([
+            nombre,
+            consumo.toFixed(2),
+            ivaPersona.toFixed(2),
+            descuentoPersona.toFixed(2),
+            totalPersona.toFixed(2),
+            pago.toFixed(2),
+            balance.toFixed(2)
+        ]);
+    });
+
+    doc.autoTable({
+        startY: 65,
+        head: [[
+            "Nombre",
+            "Consumo",
+            "IVA",
+            "Desc.",
+            "Total",
+            "Pagó",
+            "Balance"
+        ]],
+        body: rows,
+        styles: {
+            fontSize: 9
+        },
+        headStyles: {
+            fillColor: [40, 167, 69] // verde
+        }
+    });
+
+    // ========================
+    // PAGOS ENTRE PERSONAS
+    // ========================
+    let y = doc.lastAutoTable.finalY + 10;
+
+    doc.setFontSize(12);
+    doc.text("Pagos pendientes:", 14, y);
+    y += 6;
+
+    doc.setFontSize(10);
+
+    deudores.forEach(d=>{
+        acreedores.forEach(a=>{
+            if(d.monto > 0 && a.monto > 0){
+                let pago = Math.min(d.monto, a.monto);
+
+                doc.text(`${d.nombre} paga ${pago.toFixed(2)} a ${a.nombre}`, 14, y);
+                y += 6;
+
+                d.monto -= pago;
+                a.monto -= pago;
+
+                if(y > 280){
+                    doc.addPage();
+                    y = 10;
+                }
+            }
+        });
+    });
+
+    // ========================
+    // EXPORTAR
+    // ========================
+    doc.save("factura_pro.pdf");
 }
 </script>
 
